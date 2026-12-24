@@ -19,8 +19,6 @@ export default class PrettyScroll {
       ...defaults,
       ...option
     };
-    this.scrollAmount = -this.opt.offsetTop;
-    this.scrollOld = 0;
     this.containerElement = typeof this.opt.container === 'string' ? document.querySelector(this.opt.container) : this.opt.container;
     this.targetElement = typeof ele === 'string' ? document.querySelector(ele) : ele;
     this.targetWidth = this.targetElement.style.width;
@@ -33,6 +31,7 @@ export default class PrettyScroll {
     this.onResize = this.onResize.bind(this);
     window.addEventListener('scroll', this.onScroll);
     window.addEventListener('resize', this.onResize);
+    this.resetPosition(getOffset(this.beforeElement).top - this.opt.offsetTop);
     this.updateFixedPosition();
   }
 
@@ -64,90 +63,63 @@ export default class PrettyScroll {
     }
   }
 
+  /** 追従をやめて元の配置に戻し、次に追従を始める位置を基準にする */
+  resetPosition(startScroll) {
+    this.beforeElement.style.height = '0px';
+    this.applyStyle({
+      position: 'static',
+      width: this.targetWidth,
+      boxSizing: this.targetBoxSizing
+    });
+    this.scrollAmount = -this.opt.offsetTop;
+    this.scrollOld = startScroll;
+  }
+
   updateFixedPosition() {
+    const { beforeElement, containerElement, targetElement } = this;
+    const { offsetTop, offsetBottom, condition, breakpoint } = this.opt;
     const scroll = getScrollTop();
-    const {
-      beforeElement,
-      containerElement,
-      targetElement,
-      targetWidth,
-      targetBoxSizing
-    } = this;
-    const {
-      offsetTop,
-      offsetBottom,
-      condition,
-      breakpoint
-    } = this.opt;
     const windowHeight = window.innerHeight;
-    const windowWidth = window.innerWidth;
     const thisHeight = outerHeight(targetElement);
-    const beforeBottom = getOffset(beforeElement).top;
-    const containerHeight = outerHeight(containerElement);
-    const containerDiffBottom = parseInt(getComputedStyle(containerElement).paddingBottom, 10);
-    const containerOffset = getOffset(containerElement).top;
-    const containerBottom = containerHeight + containerOffset;
-    const limitHeight = windowHeight > thisHeight ? thisHeight + offsetTop + offsetBottom : windowHeight;
-    const offsetHeight = thisHeight - windowHeight;
-    const beforeOffsetTop = beforeElement.offsetTop;
-    const beforeOffsetLeft = beforeElement.offsetLeft;
-    const beforeDiffTop = beforeBottom - containerOffset;
+    const beforeOffset = getOffset(beforeElement);
+    const startScroll = beforeOffset.top - offsetTop;
+
+    if (!condition() || breakpoint >= window.innerWidth || scroll < startScroll) {
+      this.resetPosition(startScroll);
+      return;
+    }
+
+    const containerPaddingBottom = parseInt(getComputedStyle(containerElement).paddingBottom, 10);
+    const containerBottom = getOffset(containerElement).top + outerHeight(containerElement) - containerPaddingBottom;
+    const endScroll = containerBottom - Math.min(windowHeight, thisHeight + offsetTop + offsetBottom);
+    // scrollAmount は、ウィンドウの上端より上に隠れている高さ。余白を含めて収まる要素は、常に上端を固定する
+    const minAmount = -offsetTop;
+    const maxAmount = Math.max(minAmount, thisHeight + offsetBottom - windowHeight);
+    // position: absolute の top は親要素からの位置なので、ページ上の位置から変換する
+    const toParentTop = (pageTop) => pageTop - beforeOffset.top + beforeElement.offsetTop;
 
     const style = {
-      position: 'static',
-      width: targetWidth,
-      boxSizing: targetBoxSizing
+      position: 'absolute',
+      width: `${beforeElement.offsetWidth}px`,
+      boxSizing: 'border-box',
+      left: `${beforeElement.offsetLeft}px`
     };
 
-    if (!condition()) {
-      beforeElement.style.height = '0px';
-      this.applyStyle(style);
-      return;
-    }
-
-    if (breakpoint >= windowWidth) {
-      beforeElement.style.height = '0px';
-      this.applyStyle(style);
-      return;
-    }
-
-    if (scroll < beforeBottom - offsetTop) {
-      beforeElement.style.height = '0px';
-      this.applyStyle(style);
-      this.scrollOld = scroll;
-      return;
-    }
-    style.width = `${beforeElement.offsetWidth}px`;
-    style.boxSizing = 'border-box';
-    if (scroll + limitHeight + containerDiffBottom <= containerBottom) {
-      this.scrollAmount += scroll - this.scrollOld;
-      this.scrollOld = scroll;
-      if (this.scrollAmount > offsetHeight + offsetBottom) {
-        this.scrollAmount = offsetHeight + offsetBottom;
-      } else if (this.scrollAmount < -offsetTop) {
-        this.scrollAmount = -offsetTop;
-      }
-      if (this.scrollAmount === offsetHeight + offsetBottom || this.scrollAmount + offsetTop === 0) {
-        style.position = 'fixed';
-        if (this.scrollAmount + offsetTop === 0 || thisHeight < windowHeight) {
-          style.top = `${offsetTop}px`;
-        } else {
-          style.top = `${windowHeight - thisHeight - offsetBottom}px`;
-        }
-        style.left = `${getOffset(beforeElement).left}px`;
-      } else {
-        style.position = 'absolute';
-        if (scroll - this.scrollAmount < beforeBottom) {
-          style.top = `${beforeOffsetTop}px`;
-        } else {
-          style.top = `${scroll - this.scrollAmount - beforeBottom}px`;
-        }
-        style.left = `${beforeOffsetLeft}px`;
-      }
+    if (scroll > endScroll) {
+      const pageTop = Math.max(beforeOffset.top, containerBottom - thisHeight - offsetBottom);
+      this.scrollAmount = endScroll - pageTop;
+      this.scrollOld = endScroll;
+      style.top = `${toParentTop(pageTop)}px`;
     } else {
-      style.position = 'absolute';
-      style.top = `${containerHeight - thisHeight - beforeDiffTop - containerDiffBottom - offsetBottom}px`;
-      style.left = `${beforeOffsetLeft}px`;
+      this.scrollAmount = Math.min(maxAmount, Math.max(minAmount, this.scrollAmount + scroll - this.scrollOld));
+      this.scrollOld = scroll;
+      if (this.scrollAmount === minAmount || this.scrollAmount === maxAmount) {
+        style.position = 'fixed';
+        style.top = `${-this.scrollAmount}px`;
+        style.left = `${beforeOffset.left}px`;
+      } else {
+        style.top = `${toParentTop(scroll - this.scrollAmount)}px`;
+      }
     }
     beforeElement.style.height = `${thisHeight}px`;
     this.applyStyle(style);

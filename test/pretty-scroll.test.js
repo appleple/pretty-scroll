@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PrettyScroll from '../src/index.js';
-import { placeholder, placement, resizeTo, scrollTo, setup, side } from './layout.js';
+import { placeholder, placement, resizeTo, scrollTo, setup, side, visibleTop } from './layout.js';
 
 let instance;
 
@@ -36,7 +36,7 @@ describe('ウィンドウより低い要素', () => {
     scrollTo(2850);
     expect(placement()).toEqual(fixedAt('20px'));
     scrollTo(2851);
-    expect(placement()).toEqual(absoluteAt('2720px'));
+    expect(placement()).toEqual(absoluteAt('2727px'));
   });
 
   it('上へ戻ると、元の配置に戻す', () => {
@@ -54,9 +54,9 @@ describe('ウィンドウより低い要素', () => {
 describe('ウィンドウより高い要素', () => {
   it('下端が見えるまでは一緒にスクロールし、見えたら下端を固定する', () => {
     start({ sideHeight: 1000 });
-    scrollTo(129, 568);
+    scrollTo(129, 569);
     expect(placement()).toEqual(absoluteAt('7px'));
-    scrollTo(569);
+    scrollTo(570);
     expect(placement()).toEqual(fixedAt('-420px'));
     scrollTo(1000);
     expect(placement()).toEqual(fixedAt('-420px'));
@@ -65,11 +65,50 @@ describe('ウィンドウより高い要素', () => {
   it('上へ戻るときは、上端が見えるまで一緒にスクロールし、見えたら上端を固定する', () => {
     start({ sideHeight: 1000 });
     scrollTo(1000, 900);
-    expect(placement()).toEqual(absoluteAt('430px'));
+    expect(placement()).toEqual(absoluteAt('437px'));
     scrollTo(560);
     expect(placement()).toEqual(fixedAt('20px'));
     scrollTo(500);
     expect(placement()).toEqual(fixedAt('20px'));
+  });
+});
+
+describe('表示位置の連続性', () => {
+  const range = (from, to, step) =>
+    Array.from({ length: Math.abs(to - from) / step + 1 }, (_, index) => from + Math.sign(to - from) * index * step);
+
+  /** 表示位置が、スクロールした量を超えて動いた地点を返す */
+  const findJumps = (positions) => {
+    const jumps = [];
+    let previous = { position: 0, top: visibleTop() };
+    positions.forEach((position) => {
+      scrollTo(position);
+      const top = visibleTop();
+      if (Math.abs(top - previous.top) > Math.abs(position - previous.position)) {
+        jumps.push(`${previous.position} → ${position}: ${previous.top} → ${top}`);
+      }
+      previous = { position, top };
+    });
+    return jumps;
+  };
+
+  it.each([200, 560, 561, 590, 600, 640, 1000])('高さ %ipx の要素は、下っても戻っても表示位置が飛ばない', (sideHeight) => {
+    start({ sideHeight });
+    expect(findJumps([...range(0, 3500, 1), ...range(3500, 0, 1)])).toEqual([]);
+    expect(findJumps([...range(0, 3500, 100), ...range(3500, 0, 100)])).toEqual([]);
+  });
+
+  it.each([200, 590, 1000])('高さ %ipx の要素は、離れた位置へ一気に移動しても表示位置が飛ばない', (sideHeight) => {
+    start({ sideHeight });
+    expect(findJumps([3500, 2500, 0, ...range(0, 1000, 1), 0, 200, 3500, 1000, 0, ...range(0, 1000, 10)])).toEqual([]);
+  });
+
+  it.each([200, 590, 1000])('コンテナーと同じ高さ（%ipx）の要素は、元の位置から動かさない', (sideHeight) => {
+    start({ sideHeight, containerHeight: sideHeight + 60 });
+    [...range(0, 1500, 10), ...range(1500, 0, 10)].forEach((position) => {
+      scrollTo(position);
+      expect(visibleTop()).toBe(150 - position);
+    });
   });
 });
 
@@ -103,7 +142,7 @@ describe('オプション', () => {
     scrollTo(2851);
     expect(placement()).toEqual(fixedAt('0px'));
     scrollTo(2891);
-    expect(placement()).toEqual(absoluteAt('2740px'));
+    expect(placement()).toEqual(absoluteAt('2747px'));
   });
 
   it('省略すると、body の中を余白なしで追従する', () => {
