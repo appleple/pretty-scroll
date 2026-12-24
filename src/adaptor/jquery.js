@@ -1,14 +1,12 @@
-'use strict';
-
-const PrettyScroll = require('../index');
+import PrettyScroll from '../index.js';
 
 const applyJQuery = (jQuery) => {
-  jQuery.fn.prettyScroll = function(settings) {
+  jQuery.fn.prettyScroll = function (settings) {
     return this.each((_index, element) => {
       new PrettyScroll(element, settings);
     });
-  }
-}
+  };
+};
 
 if (typeof define === 'function' && define.amd) {
   define(['jquery'], applyJQuery);
@@ -19,4 +17,4 @@ if (typeof define === 'function' && define.amd) {
   }
 }
 
-module.exports = applyJQuery;
+export default applyJQuery;

@@ -1,40 +1,53 @@
 {
   "name": "pretty-scroll",
   "version": "1.1.7",
-  "description": "pretty-scroll",
-  "homepage": "http://developer.a-blogcms.jp",
-  "main": "lib/index.js",
-  "scripts": {
-    "test": "eslint ./src/core/index.js --fix",
-    "build:js": "npm-run-all -p build:lib build:jquery build:global",
-    "build:lib": "npm run babel",
-    "build:jquery": "browserify ./src/adaptor/jquery.js -t babelify -p licensify -o ./js/jquery-pretty-scroll.js && npm run build:jquery:min",
-    "build:global": "browserify ./src/index.js -t babelify -p licensify --standalone PrettyScroll -o ./js/pretty-scroll.js && npm run build:global:min",
-    "build:jquery:min": "uglifyjs ./js/jquery-pretty-scroll.js -m -c --comments -o ./js/jquery-pretty-scroll.min.js",
-    "build:global:min": "uglifyjs ./js/pretty-scroll.js -m -c --comments -o ./js/pretty-scroll.min.js",
-    "babel": "babel src --out-dir lib",
-    "watch:js": "onchange \"src/\" -- npm run build:js",
-    "sync": "browser-sync start --server './' --files './js/*.js' './css/*.css' --startPath '/examples/index.html'",
-    "start": "npm-run-all -p watch:js sync",
-    "deploy": "np --no-cleanup"
-  },
   "author": "appleple",
-  "license": "appleple",
+  "description": "A library to make an element follow you as you scroll",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/appleple/pretty-scroll.git"
+  },
+  "bugs": {
+    "url": "https://github.com/appleple/pretty-scroll/issues"
+  },
+  "homepage": "https://github.com/appleple/pretty-scroll#readme",
+  "main": "./lib/index.js",
+  "module": "./lib/index.mjs",
+  "files": [
+    "lib",
+    "js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "npm run lint && npm run test:ci",
+    "test:ci": "vitest run --coverage",
+    "test:watch": "vitest",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint .",
+    "build": "tsup",
+    "watch": "tsup --watch",
+    "serve": "vite",
+    "dev": "concurrently \"npm:watch\" \"npm:serve\"",
+    "prepack": "npm run lint:check && npm run test:ci && npm run build",
+    "release:patch": "npm version patch && git push --follow-tags",
+    "release:minor": "npm version minor && git push --follow-tags",
+    "release:major": "npm version major && git push --follow-tags"
+  },
   "devDependencies": {
-    "@babel/cli": "^7.23.9",
-    "@babel/core": "^7.23.9",
-    "@babel/preset-env": "^7.23.9",
-    "babel-plugin-add-module-exports": "^1.0.4",
-    "babelify": "^10.0.0",
-    "browser-sync": "^3.0.2",
-    "browserify": "^17.0.0",
-    "eslint": "^8.57.0",
-    "eslint-config-airbnb": "^19.0.4",
-    "eslint-plugin-import": "^2.29.1",
-    "licensify": "^3.1.2",
-    "np": "^10.0.0",
-    "npm-run-all": "^4.1.5",
-    "onchange": "^7.1.0",
-    "uglify-js": "^3.17.4"
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jquery": "^4.1.0",
+    "jsdom": "^31.3.0",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }
