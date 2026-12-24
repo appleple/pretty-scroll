@@ -1,14 +1,12 @@
 'use strict';
 
-const ScrollShadow = require('../index');
+const PrettyScroll = require('../index');
 
 const applyJQuery = (jQuery) => {
-  jQuery.fn.ScrollShadow = function(settings) {
-    if (typeof settings === 'strings'){
-    } else {
-      new ScrollShadow(this, settings);
-    }
-    return this;
+  jQuery.fn.prettyScroll = function(settings) {
+    return this.each((_index, element) => {
+      new PrettyScroll(element, settings);
+    });
   }
 }
 
