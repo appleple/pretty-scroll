@@ -1,20 +1,23 @@
 import {
-  before, getScrollTop, getOffset, outerHeight
-} from '../lib/util';
+  before,
+  getScrollTop,
+  getOffset,
+  outerHeight
+} from '../lib/util.js';
 
 const defaults = {
   container: 'body',
   condition: () => true,
   offsetTop: 0,
   offsetBottom: 0,
-  breakpoint: 0,
+  breakpoint: 0
 };
 
 export default class PrettyScroll {
   constructor(ele, option) {
     this.opt = {
       ...defaults,
-      ...option,
+      ...option
     };
     this.scrollAmount = -this.opt.offsetTop;
     this.scrollOld = 0;
@@ -64,10 +67,17 @@ export default class PrettyScroll {
   updateFixedPosition() {
     const scroll = getScrollTop();
     const {
-      beforeElement, containerElement, targetElement, targetWidth, targetBoxSizing
+      beforeElement,
+      containerElement,
+      targetElement,
+      targetWidth,
+      targetBoxSizing
     } = this;
     const {
-      offsetTop, offsetBottom, condition, breakpoint
+      offsetTop,
+      offsetBottom,
+      condition,
+      breakpoint
     } = this.opt;
     const windowHeight = window.innerHeight;
     const windowWidth = window.innerWidth;
@@ -86,7 +96,7 @@ export default class PrettyScroll {
     const style = {
       position: 'static',
       width: targetWidth,
-      boxSizing: targetBoxSizing,
+      boxSizing: targetBoxSizing
     };
 
     if (!condition()) {
@@ -139,9 +149,7 @@ export default class PrettyScroll {
       style.top = `${containerHeight - thisHeight - beforeDiffTop - containerDiffBottom - offsetBottom}px`;
       style.left = `${beforeOffsetLeft}px`;
     }
-    if (style.position === 'absolute' || style.position === 'fixed') {
-      beforeElement.style.height = `${thisHeight}px`;
-    }
+    beforeElement.style.height = `${thisHeight}px`;
     this.applyStyle(style);
   }
 }
